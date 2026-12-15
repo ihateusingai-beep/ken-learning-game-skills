@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Learning Quiz Shell</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;font-family:"PingFang HK","Microsoft JhengHei",sans-serif;background:#1a1a2e;color:#fff}
+#app{height:100dvh;display:flex;flex-direction:column;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+[data-screen]{display:none;flex:1;padding:24px;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+[data-screen].on{display:flex}
+button{min-height:72px;min-width:160px;font-size:1.4rem;border:none;border-radius:16px;padding:12px 24px;background:#ffd700;color:#111;font-weight:700}
+.opt{width:min(520px,92vw);display:flex;gap:12px;align-items:center}
+.badge{width:56px;height:56px;border-radius:50%;background:#3949ab;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800}
+.opt button.ans{flex:1;background:#fff;text-align:left}
+#cert-print-root{display:none}
+body.printing #app{display:none}
+body.printing #cert-print-root{display:block}
+#cert-print-root{display:none}
+@media print{@page{size:A4 landscape;margin:12mm}
+body.printing #cert-print-root{display:block!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section data-screen="cover" class="on"><h1>學習小遊戲</h1><button type="button" id="start">開始</button></section>
+  <section data-screen="play"><p id="q"></p><div id="opts"></div></section>
+  <section data-screen="done"><h2>完成</h2><p id="sum"></p><button type="button" id="certBtn">證書</button></section>
+</div>
+<div id="cert-print-root"><h1>證書</h1><p id="certLine"></p></div>
+<script>
+const Q=[{q:'邊個係圓？',opts:['▲','●'],ans:1},{q:'2+1=？',opts:['3','5'],ans:0}];
+const S={i:0,m:0};
+const go=n=>document.querySelectorAll('[data-screen]').forEach(el=>el.classList.toggle('on',el.dataset.screen===n));
+function speak(t){if(!speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-HK';u.rate=.85;speechSynthesis.speak(u)}
+function render(){
+  const item=Q[S.i]; if(!item){document.getElementById('sum').textContent='錯題 '+S.m;go('done');return}
+  document.getElementById('q').textContent=item.q; speak(item.q);
+  const box=document.getElementById('opts'); box.innerHTML='';
+  item.opts.forEach((t,idx)=>{
+    const row=document.createElement('div'); row.className='opt';
+    const b=document.createElement('div'); b.className='badge'; b.textContent='ABCD'[idx];
+    const btn=document.createElement('button'); btn.type='button'; btn.className='ans'; btn.textContent=t;
+    btn.onclick=()=>{
+      if(idx===item.ans){S.i++; setTimeout(render,600)} else {S.m++; btn.style.outline='3px solid #f44'; speak('再試一次')}
+    };
+    row.append(b,btn); box.append(row);
+  });
+}
+document.getElementById('start').onclick=()=>{S.i=0;S.m=0;go('play');render()};
+document.getElementById('certBtn').onclick=()=>{
+  const tier=S.m<=0?'金':S.m<=2?'銀':'銅';
+  document.getElementById('certLine').textContent='等級：'+tier+'｜錯題：'+S.m;
+  document.body.classList.add('printing'); window.print(); setTimeout(()=>document.body.classList.remove('printing'),500);
+};
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script>
+</body>
+</html>

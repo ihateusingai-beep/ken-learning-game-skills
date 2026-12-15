@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Pixel Match · Learning Game Starter</title>
+<style>
+  :root {
+    --bg: #1b1630;
+    --panel: #2a2450;
+    --ink: #fff6e0;
+    --muted: #c9c0e8;
+    --ok: #8ccf63;
+    --teach: #7eb6ff;
+    --btn: #4c3f8a;
+    --btn2: #e2585e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    font-family: system-ui, "Segoe UI", sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #3a2f6e, var(--bg));
+    color: var(--ink);
+  }
+  body {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 12px;
+  }
+  .app {
+    width: min(520px, 100%);
+    background: color-mix(in srgb, var(--panel) 92%, black);
+    border: 3px solid #0d0a18;
+    border-radius: 18px;
+    box-shadow: 0 12px 0 #0d0a18, 0 18px 40px rgba(0,0,0,.35);
+    padding: 18px 16px 20px;
+  }
+  h1 { margin: 0 0 6px; font-size: clamp(1.3rem, 4vw, 1.7rem); letter-spacing: .02em; }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: .95rem; line-height: 1.35; }
+  [data-screen][hidden] { display: none !important; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  button.big {
+    min-width: 44%;
+    min-height: 56px;
+    padding: 12px 14px;
+    border: 3px solid #0d0a18;
+    border-radius: 14px;
+    background: var(--btn);
+    color: var(--ink);
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  button.big:active { transform: translateY(2px); }
+  button.big.ok { background: #3d7a3a; }
+  button.big.ghost { background: transparent; color: var(--muted); }
+  .card {
+    display: grid;
+    place-items: center;
+    gap: 8px;
+    background: #17122c;
+    border: 3px solid #0d0a18;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 0 0 14px;
+  }
+  .px {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    width: 96px;
+    height: auto;
+    background: #fff6e0;
+    border: 3px solid #0d0a18;
+    border-radius: 10px;
+  }
+  .choices button.big { min-width: 30%; flex: 1 1 30%; padding: 10px; }
+  .choices .px { width: 72px; background: transparent; border: 0; }
+  .msg {
+    min-height: 3.2em;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #17122c;
+    color: var(--muted);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .msg.teach { color: var(--teach); }
+  .msg.good { color: var(--ok); }
+  .stars { font-size: 1.4rem; letter-spacing: .15em; margin: 8px 0; }
+  .hint { font-size: .85rem; color: var(--muted); text-align: center; margin-top: 12px; }
+  footer { margin-top: 14px; text-align: center; font-size: .75rem; color: #8a82b0; }
+</style>
+</head>
+<body>
+  <main class="app" id="app">
+    <section data-screen="cover">
+      <h1>Pixel Match</h1>
+      <p class="sub">Look at the card. Tap the same pixel friend. Learn by playing.</p>
+      <div class="row">
+        <button class="big ok" type="button" id="btnStart">Start</button>
+      </div>
+      <p class="hint">Template from skill <code>pixel-learning-game</code>. Replace sprites in <code>art.px.js</code>.</p>
+    </section>
+
+    <section data-screen="play" hidden>
+      <h1>Which one matches?</h1>
+      <p class="sub" id="progress">1 / 3</p>
+      <div class="card">
+        <img class="px" id="promptImg" alt="prompt" />
+        <div id="promptName">slime</div>
+      </div>
+      <div class="row choices" id="choices"></div>
+      <p class="msg" id="playMsg">Pick one.</p>
+    </section>
+
+    <section data-screen="result" hidden>
+      <h1 id="resultTitle">Nice!</h1>
+      <p class="stars" id="resultStars">★ ★ ☆</p>
+      <p class="msg good" id="resultMsg">You matched the pixel friends.</p>
+      <div class="row">
+        <button class="big ok" type="button" id="btnAgain">Play again</button>
+        <button class="big ghost" type="button" id="btnCover">Cover</button>
+      </div>
+    </section>
+
+    <footer>Offline single-file starter · pixel-learning-game v1</footer>
+  </main>
+
+<script>
+/* ============================================================
+   EMBED SPRITES
+   After: node .../pxl.js build art.px.js --out ./out
+   either keep src=out/sprites/*.png  OR paste base64 below.
+   ============================================================ */
+const SPR = {
+  // Fallback emoji if PNG missing — replace with data:image/png;base64,... after build
+  slime: null,
+  slime_red: null,
+  slime_blue: null,
+  heart: null,
+  coin: null,
+  star: null,
+};
+
+const FILES = {
+  slime: "out/sprites/slime.png",
+  slime_red: "out/sprites/slime_red.png",
+  slime_blue: "out/sprites/slime_blue.png",
+  heart: "out/sprites/heart.png",
+  coin: "out/sprites/coin.png",
+  star: "out/sprites/star.png",
+};
+
+const EMO = {
+  slime: "🟢",
+  slime_red: "🔴",
+  slime_blue: "🔵",
+  heart: "❤️",
+  coin: "🪙",
+  star: "⭐",
+};
+
+const BANK = [
+  { id: "slime", label: "green slime", options: ["slime", "slime_red", "heart"] },
+  { id: "heart", label: "heart", options: ["coin", "heart", "star"] },
+  { id: "coin", label: "coin", options: ["star", "slime_blue", "coin"] },
+];
+
+const state = {
+  screen: "cover",
+  index: 0,
+  score: 0,
+  locked: false,
+};
+
+function $(sel) { return document.querySelector(sel); }
+function go(name) {
+  state.screen = name;
+  document.querySelectorAll("[data-screen]").forEach((el) => {
+    el.hidden = el.dataset.screen !== name;
+  });
+}
+
+function srcFor(id) {
+  if (SPR[id]) return SPR[id];
+  return FILES[id];
+}
+
+function paintImg(img, id) {
+  const s = srcFor(id);
+  img.alt = id;
+  img.onerror = () => {
+    // graceful fallback: hide broken image, show emoji text via sibling if needed
+    img.style.display = "none";
+    const sib = img.parentElement?.querySelector?.("[data-emo]");
+    if (sib) sib.textContent = EMO[id] || "·";
+  };
+  img.onload = () => { img.style.display = ""; };
+  img.src = s + (s && !String(s).startsWith("data:") ? `?v=1` : "");
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function beep(ok) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "square";
+    o.frequency.value = ok ? 660 : 220;
+    g.gain.value = 0.04;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    setTimeout(() => { o.stop(); ctx.close(); }, ok ? 120 : 180);
+  } catch (e) {}
+}
+
+function startRun() {
+  state.index = 0;
+  state.score = 0;
+  state.locked = false;
+  renderPlay();
+  go("play");
+}
+
+function renderPlay() {
+  const q = BANK[state.index];
+  $("#progress").textContent = `${state.index + 1} / ${BANK.length}`;
+  $("#promptName").textContent = q.label;
+  $("#promptName").setAttribute("data-emo", "");
+  paintImg($("#promptImg"), q.id);
+  $("#playMsg").className = "msg";
+  $("#playMsg").textContent = "Pick the same one.";
+  state.locked = false;
+
+  const box = $("#choices");
+  box.innerHTML = "";
+  shuffle(q.options).forEach((id) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "big";
+    b.innerHTML = `<img class="px" alt="${id}" /><div data-emo></div>`;
+    paintImg(b.querySelector("img"), id);
+    b.addEventListener("click", () => onPick(id));
+    box.appendChild(b);
+  });
+}
+
+function onPick(id) {
+  if (state.locked) return;
+  state.locked = true;
+  const q = BANK[state.index];
+  const ok = id === q.id;
+  if (ok) {
+    state.score += 1;
+    beep(true);
+    $("#playMsg").className = "msg good";
+    $("#playMsg").textContent = "Match! Good eyes.";
+  } else {
+    beep(false);
+    $("#playMsg").className = "msg teach";
+    // teach, don't shame
+    $("#playMsg").textContent = `Not that one. Look for the ${q.label}. Try the next card.`;
+  }
+  setTimeout(() => {
+    state.index += 1;
+    if (state.index >= BANK.length) showResult();
+    else renderPlay();
+  }, 700);
+}
+
+function showResult() {
+  const n = BANK.length;
+  const s = state.score;
+  $("#resultStars").textContent = Array.from({ length: n }, (_, i) => (i < s ? "★" : "☆")).join(" ");
+  $("#resultTitle").textContent = s === n ? "Perfect match!" : s > 0 ? "Nice try!" : "Let’s practice";
+  $("#resultMsg").className = "msg " + (s === n ? "good" : "teach");
+  $("#resultMsg").textContent =
+    s === n
+      ? "You matched every pixel friend."
+      : `You got ${s} of ${n}. Look again at the big card, then pick.`;
+  go("result");
+}
+
+$("#btnStart").addEventListener("click", startRun);
+$("#btnAgain").addEventListener("click", startRun);
+$("#btnCover").addEventListener("click", () => go("cover"));
+</script>
+</body>
+</html>
